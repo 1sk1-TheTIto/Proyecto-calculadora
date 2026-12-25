@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gens OP Manager</title>
+  <meta name="theme-color" content="#0f172a" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              bg: '#0f172a',
+              card: '#1e293b',
+              accent: '#38bdf8',
+              success: '#10b981',
+              warn: '#f59e0b'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { background-color: #0f172a; color: #f1f5f9; }
+    /* Scrollbar sutil en modo oscuro */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    .rainbow-badge {
+      background: linear-gradient(90deg, #ef4444, #f59e0b, #10b981, #38bdf8, #a855f7);
+      color: #ffffff;
+    }
+    .golden-badge {
+      background: linear-gradient(135deg, #f59e0b, #fbbf24, #d97706);
+      color: #0f172a;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-sky-500/30">
+
+  <!-- Contenedor principal -->
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-20">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 bg-[#1e293b]/90 border border-slate-700/70 rounded-2xl p-4 sm:p-5 shadow-xl">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-400 to-emerald-400 flex items-center justify-center shadow-lg shadow-sky-500/20 text-slate-950 font-extrabold text-xl">
+          G
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">Gens OP Manager</h1>
+          <p class="text-xs sm:text-sm text-slate-400">Calculadora, catálogo, mejoras y reparto — Guardado automático local</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnExportJSON" class="px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-600/70 transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          Exportar JSON
+        </button>
+        <label class="px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-600/70 transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          Importar JSON
+          <input id="inputImportJSON" type="file" accept=".json" class="hidden" />
+        </label>
+      </div>
+    </header>
+
+    <!-- Navegación principal (4 pestañas) -->
+    <nav class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6 bg-[#1e293b]/70 p-1.5 rounded-2xl border border-slate-700/60">
+      <button data-tab="oficiales" class="nav-tab py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 cursor-pointer">
+        <span>👥</span> <span>Miembros Oficiales</span>
+      </button>
+      <button data-tab="catalogo" class="nav-tab py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 cursor-pointer">
+        <span>📚</span> <span>Catálogo</span>
+      </button>
+      <button data-tab="mejoras" class="nav-tab py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 cursor-pointer">
+        <span>⚡</span> <span>Mejoras</span>
+      </button>
+      <button data-tab="pagos" class="nav-tab py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 cursor-pointer">
+        <span>💸</span> <span>Reparto / Pagos</span>
+      </button>
+    </nav>
+
+    <!-- Área de contenido dinámico -->
+    <main id="appContent" class="space-y-6"></main>
+
+  </div>
+
+  <!-- Toast de notificaciones (en lugar de alert) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-xl bg-slate-800 border border-slate-600 text-sm font-medium text-white shadow-2xl transition-opacity"></div>
+
+  <script>
+    // =========================================================================
+    // DATOS EXACTOS DEL EXCEL excel_gens_4_4.xlsx
+    // =========================================================================
+
+    const GENS = [
+      { id: 1, nombre: "Trigo", costo: 5000, reparacion: 2500, d1: 1250, d2: 2500 },
+      { id: 2, nombre: "Melon", costo: 15000, reparacion: 7500, d1: 2500, d2: 3750 },
+      { id: 3, nombre: "Calabaza", costo: 35000, reparacion: 17500, d1: 3750, d2: 5000 },
+      { id: 4, nombre: "Carbon", costo: 85000, reparacion: 42500, d1: 5500, d2: 6750 },
+      { id: 5, nombre: "Hierro", costo: 200000, reparacion: 95000, d1: 8250, d2: 10250 },
+      { id: 6, nombre: "Oro", costo: 600000, reparacion: 250000, d1: 12750, d2: 16250 },
+      { id: 7, nombre: "Redstone", costo: 1250000, reparacion: 550000, d1: 16750, d2: 24250 },
+      { id: 8, nombre: "Lapislazuli", costo: 2650000, reparacion: 1200000, d1: 24250, d2: 33250 },
+      { id: 9, nombre: "Diamante", costo: 6250000, reparacion: 3050000, d1: 35250, d2: 44750 },
+      { id: 10, nombre: "Esmeralda", costo: 12950000, reparacion: 6400000, d1: 46250, d2: 57750 },
+      { id: 11, nombre: "Cuarzo", costo: 29000000, reparacion: 13750000, d1: 60250, d2: 72750 },
+      { id: 12, nombre: "Oro del Nether", costo: 61250000, reparacion: 29750000, d1: 74750, d2: 92750 },
+      { id: 13, nombre: "Linterna Marina", costo: 126750000, reparacion: 62750000, d1: 87750, d2: 110250 },
+      { id: 14, nombre: "Magma", costo: 257750000, reparacion: 129250000, d1: 117750, d2: 147750 },
+      { id: 15, nombre: "Piedra Luminosa", costo: 525000000, reparacion: 262500000, d1: 152750, d2: 192750 },
+      { id: 16, nombre: "Coral de Tubo", costo: 1110000000, reparacion: 542500000, d1: 197750, d2: 257750 },
+      { id: 17, nombre: "Coral Cerebro", costo: 2270000000, reparacion: 1117500000, d1: 252750, d2: 337750 },
+      { id: 18, nombre: "Coral Burbuja", costo: 4560000000, reparacion: 2250000000, d1: 332750, d2: 412250 },
+      { id: 19, nombre: "Coral de Fuego", costo: 9425000000, reparacion: 4650000000, d1: 432750, d2: 507750 },
+      { id: 20, nombre: "Coral Cuerno", costo: 19275000000, reparacion: 9550000000, d1: 525250, d2: 607750 },
+      { id: 21, nombre: "Prismarina Oscura", costo: 38775000000, reparacion: 14750000000, d1: 625250, d2: 707250 },
+      { id: 22, nombre: "Hielo Azul", costo: 78275000000, reparacion: 25250000000, d1: 745250, d2: 885250 },
+      { id: 23, nombre: "Esponja", costo: 128350000000, reparacion: 32750000000, d1: 860250, d2: 990250 },
+      { id: 24, nombre: "Ladrillo del End", costo: 192500000000, reparacion: 42750000000, d1: 975250, d2: 1125250 },
+      { id: 25, nombre: "Purpur", costo: 255000000000, reparacion: 52750000000, d1: 1150000, d2: 1300000 },
+      { id: 26, nombre: "Purpur Especial", costo: 310000000000, reparacion: 62750000000, d1: 1300000, d2: 1450000 },
+      { id: 27, nombre: "Obsidiana", costo: 370000000000, reparacion: 75250000000, d1: 1450000, d2: 1650000 },
+      { id: 28, nombre: "Obsidiana Llorosa", costo: 435000000000, reparacion: 87750000000, d1: 1700000, d2: 1900000 },
+      { id: 29, nombre: "Bedrock", costo: 500000000000, reparacion: 100000000000, d1: 1900000, d2: 2200000 },
+      { id: 30, nombre: "Zombie", costo: 1.15e12, reparacion: 2.3e11, d1: 4400000, d2: 4900000 },
+      { id: 31, nombre: "Esqueleto", costo: 1.3e12, reparacion: 2.7e11, d1: 5000000, d2: 5700000 },
+      { id: 32, nombre: "Araña", costo: 1.46e12, reparacion: 3.1e11, d1: 5600000, d2: 6400000 },
+      { id: 33, nombre: "Hongo Marron", costo: 1.63e12, reparacion: 3.6e11, d1: 6300000, d2: 7200000 },
+      { id: 34, nombre: "Hongo Rojo", costo: 2e12, reparacion: 6e11, d1: 7000000, d2: 8000000 },
+      { id: 35, nombre: "Algas", costo: 2.5e12, reparacion: 8e11, d1: 9000000, d2: 11000000 },
+      { id: 36, nombre: "Creeper", costo: 3.5e12, reparacion: 1e12, d1: 12000000, d2: 15000000 },
+      { id: 37, nombre: "Vindicator", costo: 5e12, reparacion: 1.5e12, d1: 15000000, d2: 19000000 },
+      { id: 38, nombre: "Blaze", costo: 6.5e12, reparacion: 2e12, d1: 18000000, d2: 23000000 },
+      { id: 39, nombre: "Piglin", costo: 9e12, reparacion: 3e12, d1: 22000000, d2: 28000000 },
+      { id: 40, nombre: "Wither", costo: 11.5e12, reparacion: 4e12, d1: 26000000, d2: 33000000 },
+      { id: 41, nombre: "Warden", costo: 14e12, reparacion: 4.5e12, d1: 30000000, d2: 38000000 },
+      { id: 42, nombre: "Dragon", costo: 18e12, reparacion: 6e12, d1: 35000000, d2: 44000000 },
+      { id: 43, nombre: "Kraken", costo: 22e12, reparacion: 7.5e12, d1: 40000000, d2: 50000000 },
+      { id: 44, nombre: "Fenix", costo: 28e12, reparacion: 9e12, d1: 48000000, d2: 60000000 },
+      { id: 45, nombre: "Hydra", costo: 34e12, reparacion: 11e12, d1: 54000000, d2: 70000000 },
+      { id: 46, nombre: "Medusa", costo: 45e12, reparacion: 15e12, d1: 60000000, d2: 80000000 },
+      { id: 47, nombre: "Grifo", costo: 53e12, reparacion: 17e12, d1: 66000000, d2: 88000000 },
+      { id: 48, nombre: "Unicornio", costo: 61e12, reparacion: 20e12, d1: 72000000, d2: 96000000 },
+      { id: 49, nombre: "Minotauro", costo: 69e12, reparacion: 23e12, d1: 78000000, d2: 104000000 },
+      { id: 50, nombre: "Gargola", costo: 77e12, reparacion: 25e12, d1: 84000000, d2: 112000000 },
+      { id: 51, nombre: "Pegaso", costo: 85e12, reparacion: 28e12, d1: 90000000, d2: 120000000 },
+      { id: 52, nombre: "Leviatan", costo: 93e12, reparacion: 31e12, d1: 96000000, d2: 128000000 },
+      { id: 53, nombre: "Orión", costo: 101e12, reparacion: 33e12, d1: 102000000, d2: 136000000 },
+      { id: 54, nombre: "Casiopea", costo: 109e12, reparacion: 36e12, d1: 108000000, d2: 144000000 },
+      { id: 55, nombre: "Escorpion", costo: 117e12, reparacion: 39e12, d1: 114000000, d2: 152000000 },
+      { id: 56, nombre: "Andromeda", costo: 125e12, reparacion: 41e12, d1: 120000000, d2: 160000000 },
+      { id: 57, nombre: "Tauro", costo: 133e12, reparacion: 44e12, d1: 126000000, d2: 168000000 },
+      { id: 58, nombre: "Geminis", costo: 141e12, reparacion: 47e12, d1: 132000000, d2: 176000000 },
+      { id: 59, nombre: "Acuario", costo: 149e12, reparacion: 49e12, d1: 138000000, d2: 184000000 },
+      { id: 60, nombre: "Sagitario", costo: 157e12, reparacion: 52e12, d1: 144000000, d2: 192000000 },
+      { id: 61, nombre: "Aries", costo: 166e12, reparacion: 55e12, d1: 149500000, d2: 198000000 },
+      { id: 62, nombre: "Libra", costo: 176e12, reparacion: 58e12, d1: 155000000, d2: 204000000 },
+      { id: 63, nombre: "Perseo", costo: 185e12, reparacion: 61e12, d1: 160500000, d2: 210000000 },
+      { id: 64, nombre: "Draco", costo: 195e12, reparacion: 65e12, d1: 166000000, d2: 216000000 },
+      { id: 65, nombre: "Capricornio", costo: 204.5e12, reparacion: 68e12, d1: 171500000, d2: 222000000 },
+      { id: 66, nombre: "Cefeo", costo: 214e12, reparacion: 71e12, d1: 177000000, d2: 228000000 },
+      { id: 67, nombre: "Agua", costo: 223.5e12, reparacion: 74e12, d1: 182500000, d2: 234000000 },
+      { id: 68, nombre: "Fuego", costo: 233e12, reparacion: 77e12, d1: 188000000, d2: 240000000 },
+      { id: 69, nombre: "Viento", costo: 242.5e12, reparacion: 80e12, d1: 193500000, d2: 246000000 },
+      { id: 70, nombre: "Trueno", costo: 252e12, reparacion: 84e12, d1: 199000000, d2: 252000000 },
+      { id: 71, nombre: "Platino", costo: 261.5e12, reparacion: 87e12, d1: 204500000, d2: 258000000 },
+      { id: 72, nombre: "Naturaleza", costo: 271e12, reparacion: 90e12, d1: 210000000, d2: 264000000 },
+      { id: 73, nombre: "Luz", costo: 280.5e12, reparacion: 93e12, d1: 215500000, d2: 270000000 },
+      { id: 74, nombre: "Oscuridad", costo: 290e12, reparacion: 96e12, d1: 221000000, d2: 276000000 },
+      { id: 75, nombre: "Sangre", costo: 299.5e12, reparacion: 99e12, d1: 226500000, d2: 282000000 },
+      { id: 76, nombre: "Caos", costo: 311e12, reparacion: 103e12, d1: 229000000, d2: 286000000 },
+      { id: 77, nombre: "Vitalidad", costo: 322e12, reparacion: 107e12, d1: 232000000, d2: 290000000 },
+      { id: 78, nombre: "Marea", costo: 333e12, reparacion: 111e12, d1: 235000000, d2: 294000000 },
+      { id: 79, nombre: "Cristal", costo: 344e12, reparacion: 114e12, d1: 238000000, d2: 298000000 },
+      { id: 80, nombre: "Escarcha", costo: 355.5e12, reparacion: 118e12, d1: 241000000, d2: 302000000 },
+      { id: 81, nombre: "Tormenta", costo: 366e12, reparacion: 122e12, d1: 244000000, d2: 306000000 },
+      { id: 82, nombre: "Sombras", costo: 377.5e12, reparacion: 125e12, d1: 247500000, d2: 310000000 },
+      { id: 83, nombre: "Niebla", costo: 388e12, reparacion: 129e12, d1: 250000000, d2: 314000000 },
+      { id: 84, nombre: "Aurora", costo: 399.5e12, reparacion: 133e12, d1: 253000000, d2: 318000000 },
+      { id: 85, nombre: "Tempestad", costo: 410e12, reparacion: 136e12, d1: 256000000, d2: 322000000 },
+      { id: 86, nombre: "Espinas", costo: 421.5e12, reparacion: 140e12, d1: 258000000, d2: 326000000 },
+      { id: 87, nombre: "Lamentos", costo: 432e12, reparacion: 144e12, d1: 262000000, d2: 330000000 },
+      { id: 88, nombre: "Espiritus", costo: 443e12, reparacion: 147e12, d1: 265000000, d2: 334000000 },
+      { id: 89, nombre: "Magia", costo: 454e12, reparacion: 151e12, d1: 268000000, d2: 338000000 },
+      { id: 90, nombre: "Estrella", costo: 465e12, reparacion: 155e12, d1: 271000000, d2: 342000000 },
+      { id: 91, nombre: "Asteroide", costo: 477.5e12, reparacion: 159e12, d1: 274500000, d2: 346500000 },
+      { id: 92, nombre: "Cometa", costo: 490e12, reparacion: 163e12, d1: 278000000, d2: 351000000 },
+      { id: 93, nombre: "Meteorito", costo: 502.5e12, reparacion: 167e12, d1: 281500000, d2: 355500000 },
+      { id: 94, nombre: "Nebulosa", costo: 515e12, reparacion: 171e12, d1: 285000000, d2: 360000000 },
+      { id: 95, nombre: "Supernova", costo: 527.5e12, reparacion: 175e12, d1: 288500000, d2: 364500000 },
+      { id: 96, nombre: "Quásar", costo: 540e12, reparacion: 180e12, d1: 292000000, d2: 369000000 },
+      { id: 97, nombre: "Galaxia", costo: 552.5e12, reparacion: 184e12, d1: 295500000, d2: 373500000 },
+      { id: 98, nombre: "Constelacion", costo: 565e12, reparacion: 188e12, d1: 299000000, d2: 378000000 },
+      { id: 99, nombre: "Pulsar", costo: 577.5e12, reparacion: 192e12, d1: 302500000, d2: 382500000 },
+      { id: 100, nombre: "Hipernova", costo: 590e12, reparacion: 196e12, d1: 306000000, d2: 387000000 },
+      { id: 101, nombre: "Cosmos", costo: 602.5e12, reparacion: 200e12, d1: 309500000, d2: 391500000 },
+      { id: 102, nombre: "Éter", costo: 615e12, reparacion: 205e12, d1: 313000000, d2: 396000000 },
+      { id: 103, nombre: "Astral", costo: 627.5e12, reparacion: 209e12, d1: 316500000, d2: 400500000 },
+      { id: 104, nombre: "Celestial", costo: 640e12, reparacion: 213e12, d1: 320000000, d2: 405000000 },
+      { id: 105, nombre: "Eternidad", costo: 652.5e12, reparacion: 217e12, d1: 323500000, d2: 409500000 }
+    ];
+
+    const ARMADURAS = [
+      { nombre: "Sin armadura", vel: 0, nivel: 0, ventas: 0, extra: 0, suerte: 0, dup: 0, trip: 0, slots: 0 },
+      { nombre: "Común Normal", vel: 0.025, nivel: 0, ventas: 0, extra: 0, suerte: 0, dup: 0, trip: 0, slots: 0 },
+      { nombre: "Común Golden", vel: 0.05, nivel: 0, ventas: 0, extra: 0, suerte: 0, dup: 0, trip: 0, slots: 0 },
+      { nombre: "Común Rainbow", vel: 0.075, nivel: 0, ventas: 0, extra: 0, suerte: 0, dup: 0, trip: 0, slots: 0 },
+      { nombre: "Rara Normal", vel: 0.1, nivel: 1, ventas: 0, extra: 0, suerte: 0, dup: 0, trip: 0, slots: 0 },
+      { nombre: "Rara Golden", vel: 0.125, nivel: 1, ventas: 0, extra: 0, suerte: 0, dup: 0, trip: 0, slots: 0 },
+      { nombre: "Rara Rainbow", vel: 0.15, nivel: 1, ventas: 0, extra: 0, suerte: 0, dup: 0, trip: 0, slots: 0 },
+      { nombre: "Épica Normal", vel: 0.175, nivel: 2, ventas: 0.025, extra: 0, suerte: 0, dup: 0, trip: 0, slots: 0 },
+      { nombre: "Épica Golden", vel: 0.2, nivel: 2, ventas: 0.05, extra: 0, suerte: 0, dup: 0, trip: 0, slots: 0 },
+      { nombre: "Épica Rainbow", vel: 0.225, nivel: 2, ventas: 0.075, extra: 0, suerte: 0, dup: 0, trip: 0, slots: 0 },
+      { nombre: "Legendaria Normal", vel: 0.25, nivel: 3, ventas: 0.1, extra: 0.1, suerte: 0, dup: 0, trip: 0, slots: 0 },
+      { nombre: "Legendaria Golden", vel: 0.275, nivel: 3, ventas: 0.125, extra: 0.15, suerte: 0, dup: 0, trip: 0, slots: 0 },
+      { nombre: "Legendaria Rainbow", vel: 0.3, nivel: 3, ventas: 0.15, extra: 0.2, suerte: 0, dup: 0, trip: 0, slots: 0 },
+      { nombre: "Mítica Normal", vel: 0.325, nivel: 4, ventas: 0.2, extra: 0.3, suerte: 0.05, dup: 0, trip: 0, slots: 0 },
+      { nombre: "Mítica Golden", vel: 0.35, nivel: 4, ventas: 0.25, extra: 0.4, suerte: 0.1, dup: 0, trip: 0, slots: 0 },
+      { nombre: "Mítica Rainbow", vel: 0.375, nivel: 4, ventas: 0.3, extra: 0.5, suerte: 0.15, dup: 0, trip: 0, slots: 0 },
+      { nombre: "Divina Normal", vel: 0.4, nivel: 5, ventas: 0.325, extra: 0.55, suerte: 0.2, dup: 0.015, trip: 0.0075, slots: 0 },
+      { nombre: "Divina Golden", vel: 0.425, nivel: 5, ventas: 0.35, extra: 0.6, suerte: 0.25, dup: 0.025, trip: 0.01, slots: 0 },
+      { nombre: "Divina Rainbow", vel: 0.45, nivel: 5, ventas: 0.35, extra: 0.6, suerte: 0.3, dup: 0.03, trip: 0.015, slots: 0 },
+      { nombre: "Halloween Normal", vel: 0.45, nivel: 5, ventas: 0.375, extra: 0.65, suerte: 0.35, dup: 0.05, trip: 0.03, slots: 0 },
+      { nombre: "Halloween Golden", vel: 0.45, nivel: 5, ventas: 0.4, extra: 0.7, suerte: 0.4, dup: 0.075, trip: 0.045, slots: 0 },
+      { nombre: "Halloween Rainbow", vel: 0.5, nivel: 6, ventas: 0.425, extra: 0.75, suerte: 0.425, dup: 0.095, trip: 0.06, slots: 0 },
+      { nombre: "Navidad Normal", vel: 0.525, nivel: 6, ventas: 0.45, extra: 0.775, suerte: 0.45, dup: 0.115, trip: 0.075, slots: 1 },
+      { nombre: "Navidad Golden", vel: 0.55, nivel: 6, ventas: 0.475, extra: 0.8, suerte: 0.5, dup: 0.135, trip: 0.09, slots: 2 },
+      { nombre: "Navidad Rainbow", vel: 0.575, nivel: 7, ventas: 0.5, extra: 0.825, suerte: 0.55, dup: 0.155, trip: 0.105, slots: 3 }
+    ];
+
+    const CRISTALES = [
+      { nombre: "Ninguno", multiVal: 0, multiEf: 0, doble: 0, triple: 0 },
+      { nombre: "Común Normal", multiVal: 0.01, multiEf: 0.01, doble: 0.02, triple: 0.01 },
+      { nombre: "Común Golden", multiVal: 0.02, multiEf: 0.02, doble: 0.04, triple: 0.02 },
+      { nombre: "Común Rainbow", multiVal: 0.03, multiEf: 0.03, doble: 0.06, triple: 0.03 },
+      { nombre: "Raro Normal", multiVal: 0.04, multiEf: 0.04, doble: 0.08, triple: 0.05 },
+      { nombre: "Raro Golden", multiVal: 0.05, multiEf: 0.06, doble: 0.11, triple: 0.06 },
+      { nombre: "Raro Rainbow", multiVal: 0.06, multiEf: 0.07, doble: 0.14, triple: 0.09 },
+      { nombre: "Épico Normal", multiVal: 0.07, multiEf: 0.09, doble: 0.18, triple: 0.12 },
+      { nombre: "Épico Golden", multiVal: 0.08, multiEf: 0.10, doble: 0.22, triple: 0.16 },
+      { nombre: "Épico Rainbow", multiVal: 0.09, multiEf: 0.12, doble: 0.26, triple: 0.20 },
+      { nombre: "Legendario Normal", multiVal: 0.10, multiEf: 0.13, doble: 0.31, triple: 0.24 },
+      { nombre: "Legendario Golden", multiVal: 0.11, multiEf: 0.15, doble: 0.37, triple: 0.29 },
+      { nombre: "Legendario Rainbow", multiVal: 0.12, multiEf: 0.16, doble: 0.43, triple: 0.34 },
+      { nombre: "Mítico Normal", multiVal: 0.13, multiEf: 0.18, doble: 0.51, triple: 0.38 },
+      { nombre: "Mítico Golden", multiVal: 0.14, multiEf: 0.19, doble: 0.58, triple: 0.45 },
+      { nombre: "Mítico Rainbow", multiVal: 0.15, multiEf: 0.21, doble: 0.66, triple: 0.51 },
+      { nombre: "Divino Normal", multiVal: 0.16, multiEf: 0.02, doble: 0.73, triple: 0.51 },
+      { nombre: "Divino Golden", multiVal: 0.17, multiEf: 0.24, doble: 0.79, triple: 0.55 },
+      { nombre: "Divino Rainbow", multiVal: 0.18, multiEf: 0.25, doble: 0.85, triple: 0.60 }
+    ];
+
+    // =========================================================================
+    // UTILIDADES DE FORMATO Y CÁLCULO
+    // =========================================================================
+
+    function formatMoney(num) {
+      if (!isFinite(num) || isNaN(num)) return "$0";
+      const abs = Math.abs(num);
+      const sign = num < 0 ? "-" : "";
+      if (abs >= 1e18) return sign + "$" + (abs / 1e18).toFixed(2) + "Qi";
+      if (abs >= 1e15) return sign + "$" + (abs / 1e15).toFixed(2) + "Qa";
+      if (abs >= 1e12) return sign + "$" + (abs / 1e12).toFixed(2) + "T";
+      if (abs >= 1e9)  return sign + "$" + (abs / 1e9).toFixed(2) + "B";
+      if (abs >= 1e6)  return sign + "$" + (abs / 1e6).toFixed(2) + "M";
+      if (abs >= 1e3)  return sign + "$" + (abs / 1e3).toFixed(2) + "K";
+      return sign + "$" + abs.toFixed(0);
+    }
+
+    function formatFull(num) {
+      if (!isFinite(num) || isNaN(num)) return "$0";
+      return "$" + Math.round(num).toLocaleString("es-MX");
+    }
+
+    function formatPct(val) {
+      return (val * 100).toFixed(val * 100 % 1 === 0 ? 0 : 2) + "%";
+    }
+
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    function showToast(msg, color = "emerald") {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl bg-slate-900 border ${color === "red" ? "border-red-500/70 text-red-300" : "border-emerald-500/70 text-emerald-300"} text-sm font-medium shadow-2xl`;
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2800);
+    }
+
+    function getRarityBadge(name) {
+      const n = name.toLowerCase();
+      let baseClass = "bg-slate-700 text-slate-200 border-slate-600";
+      if (n.includes("común")) baseClass = "bg-slate-700/80 text-slate-200 border-slate-500";
+      else if (n.includes("rara") || n.includes("raro")) baseClass = "bg-sky-500/20 text-sky-300 border-sky-500/40";
+      else if (n.includes("épica") || n.includes("épico")) baseClass = "bg-purple-500/20 text-purple-300 border-purple-500/40";
+      else if (n.includes("legendari")) baseClass = "bg-amber-500/20 text-amber-300 border-amber-500/40";
+      else if (n.includes("mític")) baseClass = "bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-500/40";
+      else if (n.includes("divin")) baseClass = "bg-cyan-500/20 text-cyan-300 border-cyan-500/40";
+      else if (n.includes("halloween")) baseClass = "bg-orange-500/20 text-orange-300 border-orange-500/40";
+      else if (n.includes("navidad")) baseClass = "bg-gradient-to-r from-red-500/30 to-emerald-500/30 text-emerald-200 border-emerald-500/40";
+
+      let variant = "";
+      if (n.includes("rainbow")) variant = `<span class="rainbow-badge text-[10px] px-1.5 py-0.5 rounded font-bold ml-1.5">RAINBOW</span>`;
+      else if (n.includes("golden")) variant = `<span class="golden-badge text-[10px] px-1.5 py-0.5 rounded font-bold ml-1.5">GOLDEN</span>`;
+
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-lg border text-xs font-semibold ${baseClass}">${name}${variant}</span>`;
+    }
+
+    // Fórmula exacta por fila de generador
+    function calcularFila(fila, perfil) {
+      const armor = ARMADURAS[perfil.armaduraIdx] || ARMADURAS[0];
+      const genIdx = Math.max(0, Math.min(GENS.length - 1, fila.genIdx || 0));
+      const gen = GENS[genIdx];
+      const probMejora = Number(perfil.probMejora) || 0;
+      const probSuperDrop = Number(perfil.probSuperDrop) || 0;
+      const mejoraVentas = Number(perfil.mejoraVentas) || 0;
+      const multiplicador = Number(perfil.multiplicador) || 1;
+      const cantidad = Math.max(0, Number(fila.cantidad) || 0);
+
+      const cVal = CRISTALES[fila.cValIdx] || CRISTALES[0];
+      const cEf = CRISTALES[fila.cEfIdx] || CRISTALES[0];
+      const cDoble = CRISTALES[fila.cDobleIdx] || CRISTALES[0];
+      const cTriple = CRISTALES[fila.cTripleIdx] || CRISTALES[0];
+
+      const baseVal = (1 - probSuperDrop) * gen.d1 + probSuperDrop * gen.d2;
+      const genUp = GENS[Math.min(genIdx + armor.nivel, GENS.length - 1)];
+      const upVal = (1 - probSuperDrop) * genUp.d1 + probSuperDrop * genUp.d2;
+      const valorPromedioDrop = ((1 - probMejora) * baseVal + probMejora * upVal) * (1 + cVal.multiVal) * (1 + mejoraVentas);
+
+      const pTriple = Math.min(1, cTriple.triple + armor.trip);
+      const pDoble = Math.min(1, cDoble.doble + armor.dup);
+      const dropsPorTirada = (pTriple * 3 + (1 - pTriple) * (1 + pDoble)) * (1 + armor.extra);
+
+      let denom;
+      let tiradasPorMin;
+      if (perfil.modoVel === "separado") {
+        const d1 = Math.max(0.01, 1 - armor.vel);
+        const d2 = Math.max(0.01, 1 - cEf.multiEf);
+        tiradasPorMin = 3 / d1 / d2;
+      } else {
+        denom = Math.max(0.01, 1 - armor.vel - cEf.multiEf);
+        tiradasPorMin = 3 / denom;
+      }
+
+      const dropsMin = dropsPorTirada * tiradasPorMin * cantidad;
+      const gananciaMinSinMult = valorPromedioDrop * dropsMin;
+      const gananciaMinConMult = gananciaMinSinMult * multiplicador;
+      const gananciaHora = gananciaMinConMult * 60;
+      const ganancia24h = gananciaHora * 24;
+
+      return { dropsMin, gananciaMinSinMult, gananciaMinConMult, gananciaHora, ganancia24h };
+    }
+
+    function calcularPerfil(perfil) {
+      let min = 0, hora = 0, d24 = 0, dropsMin = 0;
+      (perfil.filas || []).forEach(f => {
+        const r = calcularFila(f, perfil);
+        min += r.gananciaMinConMult;
+        hora += r.gananciaHora;
+        d24 += r.ganancia24h;
+        dropsMin += r.dropsMin;
+      });
+      return { min, hora, d24, dropsMin };
+    }
+
+    // Parser de playtime: "12d 10h 30m" -> minutos totales
+    function parsePlaytimeToMinutes(str) {
+      if (!str) return null;
+      const s = String(str).toLowerCase().trim();
+      if (!s) return null;
+      if (/^\d+(\.\d+)?$/.test(s)) return parseFloat(s); // solo minutos
+      let total = 0;
+      let matched = false;
+      const dMatch = s.match(/(\d+(?:\.\d+)?)\s*d/);
+      const hMatch = s.match(/(\d+(?:\.\d+)?)\s*h/);
+      const mMatch = s.match(/(\d+(?:\.\d+)?)\s*m/);
+      if (dMatch) { total += parseFloat(dMatch[1]) * 1440; matched = true; }
+      if (hMatch) { total += parseFloat(hMatch[1]) * 60; matched = true; }
+      if (mMatch) { total += parseFloat(mMatch[1]); matched = true; }
+      return matched ? total : null;
+    }
+
+    function formatMinutesNice(mins) {
+      const m = Math.max(0, Math.round(mins));
+      const d = Math.floor(m / 1440);
+      const h = Math.floor((m % 1440) / 60);
+      const r = m % 60;
+      const parts = [];
+      if (d) parts.push(`${d}d`);
+      if (h) parts.push(`${h}h`);
+      parts.push(`${r}m`);
+      return parts.join(" ");
+    }
+
+    // =========================================================================
+    // ESTADO GLOBAL Y PERSISTENCIA EN LOCALSTORAGE
+    // =========================================================================
+
+    const STORAGE_KEY = "gens_op_manager_v1";
+
+    const DEFAULT_STATE = {
+      activeTab: "oficiales",
+      oficiales: [
+        {
+          id: "tito",
+          nombre: "Tito",
+          multiplicador: 16.71,
+          armaduraIdx: 13, // Mítica Normal
+          probMejora: 0.8,
+          probSuperDrop: 0.36,
+          modoVel: "sumado",
+          mejoraVentas: 0,
+          filas: [
+            { id: uid(), cantidad: 1, genIdx: 60, cValIdx: 10, cEfIdx: 10, cDobleIdx: 10, cTripleIdx: 10 } // Aries #61
+          ]
+        },
+        {
+          id: "vargas",
+          nombre: "Vargas",
+          multiplicador: 16.71,
+          armaduraIdx: 13, // Mítica Normal
+          probMejora: 0.8,
+          probSuperDrop: 0.36,
+          modoVel: "sumado",
+          mejoraVentas: 0,
+          filas: [
+            { id: uid(), cantidad: 73, genIdx: 53, cValIdx: 0, cEfIdx: 0, cDobleIdx: 0, cTripleIdx: 0 } // Casiopea #54
+          ]
+        },
+        {
+          id: "kevin",
+          nombre: "Kevin",
+          multiplicador: 16.71,
+          armaduraIdx: 10, // Legendaria Normal
+          probMejora: 0.8,
+          probSuperDrop: 0.36,
+          modoVel: "sumado",
+          mejoraVentas: 0,
+          filas: [
+            { id: uid(), cantidad: 10, genIdx: 45, cValIdx: 4, cEfIdx: 4, cDobleIdx: 4, cTripleIdx: 4 } // Medusa #46
+          ]
+        }
+      ],
+      oficialActivoId: "tito",
+      customTime: { val: 10, unit: "horas" },
+      catalogoSubTab: "gens",
+      catalogoSearch: "",
+      compararIds: ["tito", "vargas"],
+      pagosPerfiles: [
+        {
+          id: "trabajador1",
+          nombre: "Trabajador 1",
+          multiplicador: 16.71,
+          armaduraIdx: 10,
+          probMejora: 0.8,
+          probSuperDrop: 0.36,
+          modoVel: "sumado",
+          mejoraVentas: 0,
+          porcentajePaga: 100,
+          playtimeAnterior: "12d 10h",
+          playtimePosterior: "12d 20h",
+          minutosDirectos: 600,
+          usarDirecto: false,
+          filas: [
+            { id: uid(), cantidad: 20, genIdx: 40, cValIdx: 0, cEfIdx: 0, cDobleIdx: 0, cTripleIdx: 0 }
+          ]
+        }
+      ],
+      pagoActivoId: "trabajador1",
+      historialPagos: []
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return { ...structuredClone(DEFAULT_STATE), ...parsed };
+      } catch (e) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error("Error guardando en localStorage", e);
+      }
+    }
+
+    // Exportar / Importar JSON
+    document.getElementById("btnExportJSON").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `gens_op_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Respaldo JSON exportado correctamente");
+    });
+
+    document.getElementById("inputImportJSON").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          if (!imported.oficiales || !Array.isArray(imported.oficiales)) {
+            throw new Error("Formato inválido");
+          }
+          state = { ...structuredClone(DEFAULT_STATE), ...imported };
+          saveState();
+          render();
+          showToast("Datos importados y guardados");
+        } catch (err) {
+          showToast("Error: el archivo JSON no es válido", "red");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    // =========================================================================
+    // RENDERIZADO DE PESTAÑAS
+    // =========================================================================
+
+    function updateNav() {
+      document.querySelectorAll(".nav-tab").forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = `nav-tab py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 cursor-pointer ${
+          active
+            ? "bg-sky-500 text-slate-950 shadow-lg shadow-sky-500/25"
+            : "text-slate-300 hover:bg-slate-800 hover:text-white"
+        }`;
+      });
+    }
+
+    document.querySelectorAll(".nav-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.activeTab = btn.dataset.tab;
+        saveState();
+        render();
+      });
+    });
+
+    function render() {
+      updateNav();
+      const container = document.getElementById("appContent");
+      if (state.activeTab === "oficiales") renderOficiales(container);
+      else if (state.activeTab === "catalogo") renderCatalogo(container);
+      else if (state.activeTab === "mejoras") renderMejoras(container);
+      else if (state.activeTab === "pagos") renderPagos(container);
+    }
+
+    // -------------------------------------------------------------------------
+    // 1. MIEMBROS OFICIALES
+    // -------------------------------------------------------------------------
+    function renderOficiales(container) {
+      let perfil = state.oficiales.find(p => p.id === state.oficialActivoId);
+      if (!perfil && state.oficiales.length > 0) {
+        perfil = state.oficiales[0];
+        state.oficialActivoId = perfil.id;
+      }
+
+      const tot = perfil ? calcularPerfil(perfil) : { min: 0, hora: 0, d24: 0, dropsMin: 0 };
+      const ctVal = Number(state.customTime.val) || 0;
+      const factorMin = state.customTime.unit === "dias" ? ctVal * 1440 : state.customTime.unit === "horas" ? ctVal * 60 : ctVal;
+      const ctGanancia = tot.min * factorMin;
+      const ctDrops = tot.dropsMin * factorMin;
+
+      container.innerHTML = `
+        <!-- Selector de perfiles -->
+        <div class="bg-[#1e293b] border border-slate-700/70 rounded-2xl p-4 flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1">Perfiles:</span>
+          ${state.oficiales.map(p => `
+            <button data-select-oficial="${p.id}" class="px-3.5 py-2 rounded-xl text-sm font-semibold transition cursor-pointer ${
+              p.id === state.oficialActivoId
+                ? "bg-sky-500/20 text-sky-300 border border-sky-500/60"
+                : "bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700"
+            }">${p.nombre}</button>
+          `).join("")}
+          <button id="btnAddOficial" class="ml-auto px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer">
+            + Nuevo perfil
+          </button>
+        </div>
+
+        ${!perfil ? `<div class="p-8 text-center text-slate-400 bg-[#1e293b] rounded-2xl">Crea un perfil para comenzar.</div>` : `
+          <!-- Tarjetas resumen -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-[#1e293b] border border-slate-700/70 rounded-2xl p-4">
+              <div class="text-xs text-slate-400 uppercase font-semibold tracking-wider">Por minuto</div>
+              <div class="text-2xl sm:text-3xl font-extrabold text-sky-400 mt-1" title="${formatFull(tot.min)}">${formatMoney(tot.min)}</div>
+              <div class="text-xs text-slate-500 mt-1">${Math.round(tot.dropsMin).toLocaleString("es-MX")} drops/min</div>
+            </div>
+            <div class="bg-[#1e293b] border border-slate-700/70 rounded-2xl p-4">
+              <div class="text-xs text-slate-400 uppercase font-semibold tracking-wider">Por hora</div>
+              <div class="text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-1" title="${formatFull(tot.hora)}">${formatMoney(tot.hora)}</div>
+              <div class="text-xs text-slate-500 mt-1">${Math.round(tot.dropsMin * 60).toLocaleString("es-MX")} drops/hora</div>
+            </div>
+            <div class="bg-gradient-to-br from-[#1e293b] to-amber-500/10 border border-amber-500/40 rounded-2xl p-4">
+              <div class="text-xs text-amber-300 uppercase font-semibold tracking-wider">En 24 horas</div>
+              <div class="text-2xl sm:text-3xl font-extrabold text-amber-400 mt-1" title="${formatFull(tot.d24)}">${formatMoney(tot.d24)}</div>
+              <div class="text-xs text-slate-400 mt-1">${formatFull(tot.d24)}</div>
+            </div>
+          </div>
+
+          <!-- Calculadora de tiempo personalizado -->
+          <div class="bg-[#1e293b] border border-slate-700/70 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-sm font-semibold text-white">⏱️ Tiempo personalizado:</span>
+              <input id="ctVal" type="number" min="0" step="any" value="${state.customTime.val}" class="w-24 bg-slate-900 border border-slate-600 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-sky-400" />
+              <select id="ctUnit" class="bg-slate-900 border border-slate-600 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-sky-400">
+                <option value="minutos" ${state.customTime.unit === "minutos" ? "selected" : ""}>Minutos</option>
+                <option value="horas" ${state.customTime.unit === "horas" ? "selected" : ""}>Horas</option>
+                <option value="dias" ${state.customTime.unit === "dias" ? "selected" : ""}>Días</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap items-center gap-4">
+              <div>
+                <div class="text-[11px] text-slate-400">Ganancia estimada</div>
+                <div class="text-lg font-bold text-emerald-400" title="${formatFull(ctGanancia)}">${formatMoney(ctGanancia)}</div>
+              </div>
+              <div>
+                <div class="text-[11px] text-slate-400">Drops esperados</div>
+                <div class="text-lg font-bold text-sky-300">${Math.round(ctDrops).toLocaleString("es-MX")}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Configuración del perfil -->
+          <div class="bg-[#1e293b] border border-slate-700/70 rounded-2xl p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-700/70">
+              <div class="flex items-center gap-2">
+                <input id="pNombre" type="text" value="${perfil.nombre}" class="bg-slate-900 border border-slate-600 rounded-xl px-3 py-1.5 text-base font-bold text-white focus:outline-none focus:border-sky-400" />
+                <span class="text-xs text-slate-400">Configuración global del perfil</span>
+              </div>
+              <button id="btnDeleteOficial" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/30 transition cursor-pointer">
+                Eliminar perfil
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Multiplicador</label>
+                <input data-pfield="multiplicador" type="number" step="0.01" value="${perfil.multiplicador}" class="w-full bg-slate-900 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Armadura</label>
+                <select data-pfield="armaduraIdx" class="w-full bg-slate-900 border border-slate-600 rounded-xl px-2 py-2 text-sm text-white">
+                  ${ARMADURAS.map((a, idx) => `<option value="${idx}" ${idx === perfil.armaduraIdx ? "selected" : ""}>${a.nombre}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Prob. mejora (0-1)</label>
+                <input data-pfield="probMejora" type="number" step="0.01" min="0" max="1" value="${perfil.probMejora}" class="w-full bg-slate-900 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Prob. super drop (0-1)</label>
+                <input data-pfield="probSuperDrop" type="number" step="0.01" min="0" max="1" value="${perfil.probSuperDrop}" class="w-full bg-slate-900 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Modo velocidad</label>
+                <select data-pfield="modoVel" class="w-full bg-slate-900 border border-slate-600 rounded-xl px-2 py-2 text-sm text-white">
+                  <option value="sumado" ${perfil.modoVel === "sumado" ? "selected" : ""}>Sumada</option>
+                  <option value="separado" ${perfil.modoVel === "separado" ? "selected" : ""}>Por separado</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Mejora ventas (dec.)</label>
+                <input data-pfield="mejoraVentas" type="number" step="0.01" value="${perfil.mejoraVentas}" class="w-full bg-slate-900 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Lista dinámica de generadores -->
+          <div class="bg-[#1e293b] border border-slate-700/70 rounded-2xl p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-bold text-white">Generadores y Cristales de ${perfil.nombre}</h2>
+              <button id="btnAddGenFila" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition cursor-pointer">
+                + Agregar generador
+              </button>
+            </div>
+
+            <div class="space-y-3">
+              ${perfil.filas.map((f, i) => {
+                const rf = calcularFila(f, perfil);
+                return `
+                  <div class="bg-slate-900/70 border border-slate-700/80 rounded-xl p-3 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
+                    <div class="md:col-span-1">
+                      <label class="block text-[11px] text-slate-400 mb-1">Cant.</label>
+                      <input data-fidx="${i}" data-ffield="cantidad" type="number" min="0" value="${f.cantidad}" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-sm text-white" />
+                    </div>
+                    <div class="md:col-span-2">
+                      <label class="block text-[11px] text-slate-400 mb-1">Generador</label>
+                      <select data-fidx="${i}" data-ffield="genIdx" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-sm text-white">
+                        ${GENS.map((g, gi) => `<option value="${gi}" ${gi === f.genIdx ? "selected" : ""}>#${g.id} ${g.nombre}</option>`).join("")}
+                      </select>
+                    </div>
+                    <div class="md:col-span-2">
+                      <label class="block text-[11px] text-slate-400 mb-1">C. Multi Valor</label>
+                      <select data-fidx="${i}" data-ffield="cValIdx" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white">
+                        ${CRISTALES.map((c, ci) => `<option value="${ci}" ${ci === f.cValIdx ? "selected" : ""}>${c.nombre}</option>`).join("")}
+                      </select>
+                    </div>
+                    <div class="md:col-span-2">
+                      <label class="block text-[11px] text-slate-400 mb-1">C. Multi Eficiencia</label>
+                      <select data-fidx="${i}" data-ffield="cEfIdx" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white">
+                        ${CRISTALES.map((c, ci) => `<option value="${ci}" ${ci === f.cEfIdx ? "selected" : ""}>${c.nombre}</option>`).join("")}
+                      </select>
+                    </div>
+                    <div class="md:col-span-2">
+                      <label class="block text-[11px] text-slate-400 mb-1">C. Doble Drop</label>
+                      <select data-fidx="${i}" data-ffield="cDobleIdx" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white">
+                        ${CRISTALES.map((c, ci) => `<option value="${ci}" ${ci === f.cDobleIdx ? "selected" : ""}>${c.nombre}</option>`).join("")}
+                      </select>
+                    </div>
+                    <div class="md:col-span-2">
+                      <label class="block text-[11px] text-slate-400 mb-1">C. Triple Drop</label>
+                      <select data-fidx="${i}" data-ffield="cTripleIdx" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white">
+                        ${CRISTALES.map((c, ci) => `<option value="${ci}" ${ci === f.cTripleIdx ? "selected" : ""}>${c.nombre}</option>`).join("")}
+                      </select>
+                    </div>
+                    <div class="md:col-span-1 flex md:flex-col items-center md:items-end justify-between gap-1">
+                      <span class="text-xs font-bold text-emerald-400" title="24h: ${formatFull(rf.ganancia24h)}">${formatMoney(rf.gananciaHora)}/h</span>
+                      <button data-del-fila="${i}" class="p-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-400 cursor-pointer" title="Eliminar fila">✕</button>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `}
+      `;
+
+      // Listeners Oficiales
+      container.querySelectorAll("[data-select-oficial]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.oficialActivoId = btn.dataset.selectOficial;
+          saveState();
+          renderOficiales(container);
+        });
+      });
+
+      document.getElementById("btnAddOficial")?.addEventListener("click", () => {
+        const id = uid();
+        state.oficiales.push({
+          id,
+          nombre: "Miembro " + (state.oficiales.length + 1),
+          multiplicador: 16.71,
+          armaduraIdx: 10,
+          probMejora: 0.8,
+          probSuperDrop: 0.36,
+          modoVel: "sumado",
+          mejoraVentas: 0,
+          filas: [{ id: uid(), cantidad: 1, genIdx: 0, cValIdx: 0, cEfIdx: 0, cDobleIdx: 0, cTripleIdx: 0 }]
+        });
+        state.oficialActivoId = id;
+        saveState();
+        renderOficiales(container);
+      });
+
+      document.getElementById("btnDeleteOficial")?.addEventListener("click", () => {
+        if (state.oficiales.length <= 1) {
+          showToast("Debe existir al menos un perfil", "red");
+          return;
+        }
+        state.oficiales = state.oficiales.filter(p => p.id !== perfil.id);
+        state.oficialActivoId = state.oficiales[0].id;
+        saveState();
+        renderOficiales(container);
+      });
+
+      document.getElementById("pNombre")?.addEventListener("change", (e) => {
+        perfil.nombre = e.target.value.trim() || "Sin nombre";
+        saveState();
+        renderOficiales(container);
+      });
+
+      document.getElementById("ctVal")?.addEventListener("input", (e) => {
+        state.customTime.val = e.target.value;
+        saveState();
+        renderOficiales(container);
+      });
+
+      document.getElementById("ctUnit")?.addEventListener("change", (e) => {
+        state.customTime.unit = e.target.value;
+        saveState();
+        renderOficiales(container);
+      });
+
+      container.querySelectorAll("[data-pfield]").forEach(el => {
+        el.addEventListener("change", () => {
+          const field = el.dataset.pfield;
+          perfil[field] = el.type === "number" || field.endsWith("Idx") ? Number(el.value) : el.value;
+          saveState();
+          renderOficiales(container);
+        });
+      });
+
+      document.getElementById("btnAddGenFila")?.addEventListener("click", () => {
+        perfil.filas.push({ id: uid(), cantidad: 1, genIdx: 0, cValIdx: 0, cEfIdx: 0, cDobleIdx: 0, cTripleIdx: 0 });
+        saveState();
+        renderOficiales(container);
+      });
+
+      container.querySelectorAll("[data-ffield]").forEach(el => {
+        el.addEventListener("change", () => {
+          const i = Number(el.dataset.fidx);
+          const f = el.dataset.ffield;
+          perfil.filas[i][f] = Number(el.value);
+          saveState();
+          renderOficiales(container);
+        });
+      });
+
+      container.querySelectorAll("[data-del-fila]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          perfil.filas.splice(Number(btn.dataset.delFila), 1);
+          saveState();
+          renderOficiales(container);
+        });
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. CATÁLOGO
+    // -------------------------------------------------------------------------
+    function renderCatalogo(container) {
+      const q = (state.catalogoSearch || "").toLowerCase().trim();
+      const sub = state.catalogoSubTab;
+
+      let bodyHtml = "";
+      if (sub === "gens") {
+        const list = GENS.filter(g => !q || g.nombre.toLowerCase().includes(q) || String(g.id).includes(q));
+        bodyHtml = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${list.map(g => `
+              <div class="bg-[#1e293b] border border-slate-700/70 rounded-xl p-3.5 hover:border-sky-500/50 transition">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-sm font-bold text-white">${g.nombre}</span>
+                  <span class="text-xs px-2 py-0.5 rounded-lg bg-slate-800 text-sky-400 font-semibold">#${g.id}</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                  <div class="bg-slate-900/70 p-2 rounded-lg"><span class="text-slate-400 block">Costo</span><span class="font-semibold text-amber-300">${formatMoney(g.costo)}</span></div>
+                  <div class="bg-slate-900/70 p-2 rounded-lg"><span class="text-slate-400 block">Reparación</span><span class="font-semibold text-slate-200">${formatMoney(g.reparacion)}</span></div>
+                  <div class="bg-slate-900/70 p-2 rounded-lg"><span class="text-slate-400 block">Drop Normal (D1)</span><span class="font-semibold text-emerald-400">${formatMoney(g.d1)}</span></div>
+                  <div class="bg-slate-900/70 p-2 rounded-lg"><span class="text-slate-400 block">Super Drop (D2)</span><span class="font-semibold text-sky-400">${formatMoney(g.d2)}</span></div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      } else if (sub === "armaduras") {
+        const list = ARMADURAS.filter(a => !q || a.nombre.toLowerCase().includes(q));
+        bodyHtml = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${list.map(a => `
+              <div class="bg-[#1e293b] border border-slate-700/70 rounded-xl p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between">${getRarityBadge(a.nombre)}</div>
+                <div class="grid grid-cols-2 gap-1.5 text-xs">
+                  <div class="bg-slate-900/70 px-2.5 py-1.5 rounded-lg flex justify-between"><span class="text-slate-400">Velocidad</span><span class="font-bold text-sky-300">${formatPct(a.vel)}</span></div>
+                  <div class="bg-slate-900/70 px-2.5 py-1.5 rounded-lg flex justify-between"><span class="text-slate-400">+Nivel</span><span class="font-bold text-amber-300">+${a.nivel}</span></div>
+                  <div class="bg-slate-900/70 px-2.5 py-1.5 rounded-lg flex justify-between"><span class="text-slate-400">Ventas</span><span class="font-bold text-emerald-300">${formatPct(a.ventas)}</span></div>
+                  <div class="bg-slate-900/70 px-2.5 py-1.5 rounded-lg flex justify-between"><span class="text-slate-400">Extra</span><span class="font-bold text-purple-300">${formatPct(a.extra)}</span></div>
+                  <div class="bg-slate-900/70 px-2.5 py-1.5 rounded-lg flex justify-between"><span class="text-slate-400">Suerte</span><span class="font-bold text-slate-200">${formatPct(a.suerte)}</span></div>
+                  <div class="bg-slate-900/70 px-2.5 py-1.5 rounded-lg flex justify-between"><span class="text-slate-400">Dup / Trip</span><span class="font-bold text-cyan-300">${formatPct(a.dup)} / ${formatPct(a.trip)}</span></div>
+                </div>
+                ${a.slots > 0 ? `<div class="text-[11px] text-emerald-300 font-semibold">✨ Slots extra: +${a.slots}</div>` : ""}
+              </div>
+            `).join("")}
+          </div>
+        `;
+      } else {
+        const list = CRISTALES.filter(c => !q || c.nombre.toLowerCase().includes(q));
+        bodyHtml = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${list.map(c => `
+              <div class="bg-[#1e293b] border border-slate-700/70 rounded-xl p-3.5 space-y-2.5">
+                <div>${getRarityBadge(c.nombre)}</div>
+                <div class="grid grid-cols-2 gap-1.5 text-xs">
+                  <div class="bg-slate-900/70 px-2.5 py-1.5 rounded-lg flex justify-between"><span class="text-slate-400">Multi Val.</span><span class="font-bold text-amber-300">${formatPct(c.multiVal)}</span></div>
+                  <div class="bg-slate-900/70 px-2.5 py-1.5 rounded-lg flex justify-between"><span class="text-slate-400">Multi Ef.</span><span class="font-bold text-sky-300">${formatPct(c.multiEf)}</span></div>
+                  <div class="bg-slate-900/70 px-2.5 py-1.5 rounded-lg flex justify-between"><span class="text-slate-400">Doble</span><span class="font-bold text-emerald-300">${formatPct(c.doble)}</span></div>
+                  <div class="bg-slate-900/70 px-2.5 py-1.5 rounded-lg flex justify-between"><span class="text-slate-400">Triple</span><span class="font-bold text-fuchsia-300">${formatPct(c.triple)}</span></div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="bg-[#1e293b] border border-slate-700/70 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex flex-wrap gap-2">
+            <button data-sub="gens" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer ${sub === "gens" ? "bg-sky-500 text-slate-950" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}">Generadores (${GENS.length})</button>
+            <button data-sub="armaduras" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer ${sub === "armaduras" ? "bg-sky-500 text-slate-950" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}">Armaduras (${ARMADURAS.length})</button>
+            <button data-sub="cristales" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer ${sub === "cristales" ? "bg-sky-500 text-slate-950" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}">Cristales (${CRISTALES.length})</button>
+          </div>
+          <input id="catSearch" type="text" placeholder="Buscar por nombre o #..." value="${state.catalogoSearch}" class="w-full sm:w-64 bg-slate-900 border border-slate-600 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-sky-400" />
+        </div>
+        ${bodyHtml}
+      `;
+
+      container.querySelectorAll("[data-sub]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.catalogoSubTab = btn.dataset.sub;
+          saveState();
+          renderCatalogo(container);
+        });
+      });
+
+      const searchInput = document.getElementById("catSearch");
+      searchInput.addEventListener("input", (e) => {
+        state.catalogoSearch = e.target.value;
+        const pos = e.target.selectionStart;
+        renderCatalogo(container);
+        const again = document.getElementById("catSearch");
+        again.focus();
+        again.setSelectionRange(pos, pos);
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. MEJORAS (COMPARADOR)
+    // -------------------------------------------------------------------------
+    function renderMejoras(container) {
+      const seleccionados = state.oficiales.filter(p => state.compararIds.includes(p.id));
+
+      const resultados = seleccionados.map(p => {
+        const actual = calcularPerfil(p);
+
+        // Simular +1 nivel en todos sus generadores
+        let costoGenUp = 0;
+        const pGenUp = {
+          ...p,
+          filas: p.filas.map(f => {
+            const nextIdx = Math.min(GENS.length - 1, f.genIdx + 1);
+            if (nextIdx > f.genIdx) {
+              costoGenUp += (GENS[nextIdx].costo - GENS[f.genIdx].costo) * (Number(f.cantidad) || 0);
+            }
+            return { ...f, genIdx: nextIdx };
+          })
+        };
+        const projGen = calcularPerfil(pGenUp);
+        const extra24Gen = projGen.d24 - actual.d24;
+        const pctGen = actual.d24 > 0 ? (extra24Gen / actual.d24) * 100 : 0;
+        const roiHoras = extra24Gen > 0 ? (costoGenUp / (extra24Gen / 24)) : Infinity;
+
+        // Simular siguiente armadura
+        const nextArmorIdx = Math.min(ARMADURAS.length - 1, p.armaduraIdx + 1);
+        const projArmor = calcularPerfil({ ...p, armaduraIdx: nextArmorIdx });
+        const extra24Armor = projArmor.d24 - actual.d24;
+
+        return { p, actual, projGen, extra24Gen, pctGen, costoGenUp, roiHoras, nextArmorIdx, extra24Armor };
+      });
+
+      // Determinar el más conveniente (mayor % mejora y ROI más rápido)
+      let bestId = null;
+      let bestScore = -Infinity;
+      resultados.forEach(r => {
+        if (r.extra24Gen > 0) {
+          const score = r.roiHoras > 0 && isFinite(r.roiHoras) ? (1 / r.roiHoras) * 1000 + r.pctGen : r.pctGen;
+          if (score > bestScore) { bestScore = score; bestId = r.p.id; }
+        }
+      });
+
+      container.innerHTML = `
+        <div class="bg-[#1e293b] border border-slate-700/70 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-white">Comparador de Mejoras (sincronizado con Miembros Oficiales)</h2>
+              <p class="text-xs text-slate-400">Selecciona 2 o más perfiles para comparar cuánto ganan subiendo sus generadores +1 nivel.</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            ${state.oficiales.map(p => {
+              const checked = state.compararIds.includes(p.id);
+              return `
+                <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-sm font-medium cursor-pointer transition ${
+                  checked ? "bg-sky-500/20 border-sky-500/60 text-sky-300" : "bg-slate-800 border-slate-700 text-slate-300"
+                }">
+                  <input type="checkbox" data-cmp="${p.id}" ${checked ? "checked" : ""} class="accent-sky-400" />
+                  ${p.nombre}
+                </label>
+              `;
+            }).join("")}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${resultados.map(r => {
+            const isBest = r.p.id === bestId && resultados.length >= 2;
+            const roiText = !isFinite(r.roiHoras) ? "—" : r.roiHoras >= 24 ? `${(r.roiHoras / 24).toFixed(1)} días` : `${r.roiHoras.toFixed(1)} h`;
+            return `
+              <div class="bg-[#1e293b] rounded-2xl p-5 border ${isBest ? "border-emerald-400 shadow-lg shadow-emerald-500/10" : "border-slate-700/70"} flex flex-col gap-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-extrabold text-white">${r.p.nombre}</h3>
+                  ${isBest ? `<span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[11px] font-bold">MÁS CONVENIENTE</span>` : ""}
+                </div>
+                <div class="text-xs text-slate-400">Armadura actual: <span class="text-slate-200 font-semibold">${ARMADURAS[r.p.armaduraIdx].nombre}</span></div>
+
+                <div class="space-y-2 text-sm bg-slate-900/60 p-3 rounded-xl border border-slate-700/50">
+                  <div class="flex justify-between"><span class="text-slate-400">Actual (24h):</span><span class="font-bold text-white">${formatMoney(r.actual.d24)}</span></div>
+                  <div class="flex justify-between"><span class="text-slate-400">Proyectada (+1 Gen):</span><span class="font-bold text-sky-400">${formatMoney(r.projGen.d24)}</span></div>
+                  <div class="flex justify-between"><span class="text-slate-400">Ganancia extra / 24h:</span><span class="font-bold text-emerald-400">+${formatMoney(r.extra24Gen)}</span></div>
+                  <div class="flex justify-between"><span class="text-slate-400">% de mejora:</span><span class="font-bold text-emerald-300">+${r.pctGen.toFixed(2)}%</span></div>
+                  <div class="flex justify-between pt-2 border-t border-slate-700/60"><span class="text-slate-400">Costo estimado:</span><span class="font-bold text-amber-300">${formatMoney(r.costoGenUp)}</span></div>
+                  <div class="flex justify-between"><span class="text-slate-400">Retorno (ROI):</span><span class="font-bold text-amber-400">${roiText}</span></div>
+                </div>
+
+                <div class="text-xs bg-slate-800/70 p-2.5 rounded-xl text-slate-300">
+                  🛡️ Al subir a <span class="font-semibold text-white">${ARMADURAS[r.nextArmorIdx].nombre}</span>:
+                  <span class="font-bold text-sky-300">+${formatMoney(r.extra24Armor)} / 24h</span>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+
+      container.querySelectorAll("[data-cmp]").forEach(chk => {
+        chk.addEventListener("change", () => {
+          const id = chk.dataset.cmp;
+          if (chk.checked) {
+            if (!state.compararIds.includes(id)) state.compararIds.push(id);
+          } else {
+            state.compararIds = state.compararIds.filter(x => x !== id);
+          }
+          saveState();
+          renderMejoras(container);
+        });
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. REPARTO / PAGOS
+    // -------------------------------------------------------------------------
+    function renderPagos(container) {
+      let perfil = state.pagosPerfiles.find(p => p.id === state.pagoActivoId);
+      if (!perfil && state.pagosPerfiles.length > 0) {
+        perfil = state.pagosPerfiles[0];
+        state.pagoActivoId = perfil.id;
+      }
+
+      const tot = perfil ? calcularPerfil(perfil) : { min: 0 };
+      const antMin = perfil ? parsePlaytimeToMinutes(perfil.playtimeAnterior) : null;
+      const postMin = perfil ? parsePlaytimeToMinutes(perfil.playtimePosterior) : null;
+      const diffCalc = (antMin !== null && postMin !== null) ? Math.max(0, postMin - antMin) : 0;
+      const minutosFinal = perfil ? (perfil.usarDirecto ? Math.max(0, Number(perfil.minutosDirectos) || 0) : diffCalc) : 0;
+
+      const totalGenerado = tot.min * minutosFinal;
+      const pctPaga = perfil ? (Number(perfil.porcentajePaga) || 0) / 100 : 1;
+      const montoPagar = totalGenerado * pctPaga;
+
+      container.innerHTML = `
+        <!-- Selector de perfiles de pago -->
+        <div class="bg-[#1e293b] border border-slate-700/70 rounded-2xl p-4 flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1">Miembros de paga:</span>
+          ${state.pagosPerfiles.map(p => `
+            <button data-sel-pago="${p.id}" class="px-3.5 py-2 rounded-xl text-sm font-semibold transition cursor-pointer ${
+              p.id === state.pagoActivoId
+                ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/60"
+                : "bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700"
+            }">${p.nombre}</button>
+          `).join("")}
+          <button id="btnAddPagoPerfil" class="ml-auto px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer">
+            + Nuevo miembro
+          </button>
+        </div>
+
+        ${!perfil ? "" : `
+          <!-- Calculadora de Playtime -->
+          <div class="bg-[#1e293b] border border-slate-700/70 rounded-2xl p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-700/70">
+              <div class="flex items-center gap-2">
+                <input id="pagoNombre" type="text" value="${perfil.nombre}" class="bg-slate-900 border border-slate-600 rounded-xl px-3 py-1.5 text-base font-bold text-white" />
+                <span class="text-xs text-slate-400">Perfil independiente</span>
+              </div>
+              <button id="btnDelPagoPerfil" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-500/15 text-red-400 border border-red-500/30 cursor-pointer">Eliminar</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Playtime anterior (ej. 12d 10h)</label>
+                <input data-pg="playtimeAnterior" type="text" value="${perfil.playtimeAnterior}" placeholder="12d 10h 30m" class="w-full bg-slate-900 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Playtime posterior (ej. 12d 20h)</label>
+                <input data-pg="playtimePosterior" type="text" value="${perfil.playtimePosterior}" placeholder="12d 20h 15m" class="w-full bg-slate-900 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">
+                  <input id="chkDirecto" type="checkbox" ${perfil.usarDirecto ? "checked" : ""} class="mr-1 accent-sky-400" />
+                  O escribir minutos directo
+                </label>
+                <input data-pg="minutosDirectos" type="number" min="0" value="${perfil.minutosDirectos}" ${!perfil.usarDirecto ? "disabled" : ""} class="w-full bg-slate-900 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white disabled:opacity-40" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">% de paga</label>
+                <input data-pg="porcentajePaga" type="number" min="0" max="200" step="1" value="${perfil.porcentajePaga}" class="w-full bg-slate-900 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white" />
+              </div>
+            </div>
+
+            <!-- Resultados de pago -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+              <div class="bg-slate-900/70 border border-slate-700 rounded-xl p-3.5">
+                <div class="text-xs text-slate-400">Tiempo calculado</div>
+                <div class="text-xl font-extrabold text-sky-400">${minutosFinal.toLocaleString("es-MX")} min</div>
+                <div class="text-xs text-slate-400">(${formatMinutesNice(minutosFinal)})</div>
+              </div>
+              <div class="bg-slate-900/70 border border-slate-700 rounded-xl p-3.5">
+                <div class="text-xs text-slate-400">Total generado</div>
+                <div class="text-xl font-extrabold text-white" title="${formatFull(totalGenerado)}">${formatMoney(totalGenerado)}</div>
+                <div class="text-xs text-slate-400">${formatMoney(tot.min)}/min</div>
+              </div>
+              <div class="bg-emerald-500/10 border border-emerald-500/40 rounded-xl p-3.5 flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs text-emerald-300 font-semibold">Monto a pagar (${perfil.porcentajePaga}%)</div>
+                  <div class="text-2xl font-extrabold text-emerald-400" title="${formatFull(montoPagar)}">${formatMoney(montoPagar)}</div>
+                </div>
+                <button id="btnRegistrarPago" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold cursor-pointer">
+                  Registrar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stats y Generadores del miembro de paga -->
+          <div class="bg-[#1e293b] border border-slate-700/70 rounded-2xl p-4 space-y-3">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Multiplicador</label>
+                <input data-pg="multiplicador" type="number" step="0.01" value="${perfil.multiplicador}" class="w-full bg-slate-900 border border-slate-600 rounded-xl px-3 py-1.5 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Armadura</label>
+                <select data-pg="armaduraIdx" class="w-full bg-slate-900 border border-slate-600 rounded-xl px-2 py-1.5 text-sm text-white">
+                  ${ARMADURAS.map((a, idx) => `<option value="${idx}" ${idx === perfil.armaduraIdx ? "selected" : ""}>${a.nombre}</option>`).join("")}
+                </select>
+              </div>
+              <div class="flex items-end">
+                <button id="btnAddPagoFila" class="w-full px-3 py-2 rounded-xl text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 cursor-pointer">+ Agregar generador</button>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              ${perfil.filas.map((f, i) => `
+                <div class="bg-slate-900/70 border border-slate-700 rounded-xl p-2.5 grid grid-cols-1 md:grid-cols-12 gap-2 items-end">
+                  <div class="md:col-span-1">
+                    <label class="block text-[10px] text-slate-400">Cant.</label>
+                    <input data-pfidx="${i}" data-pffield="cantidad" type="number" min="0" value="${f.cantidad}" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-xs text-white" />
+                  </div>
+                  <div class="md:col-span-3">
+                    <label class="block text-[10px] text-slate-400">Generador</label>
+                    <select data-pfidx="${i}" data-pffield="genIdx" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-xs text-white">
+                      ${GENS.map((g, gi) => `<option value="${gi}" ${gi === f.genIdx ? "selected" : ""}>#${g.id} ${g.nombre}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div class="md:col-span-2">
+                    <label class="block text-[10px] text-slate-400">C. Multi Val.</label>
+                    <select data-pfidx="${i}" data-pffield="cValIdx" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-1 py-1 text-xs text-white">
+                      ${CRISTALES.map((c, ci) => `<option value="${ci}" ${ci === f.cValIdx ? "selected" : ""}>${c.nombre}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div class="md:col-span-2">
+                    <label class="block text-[10px] text-slate-400">C. Multi Ef.</label>
+                    <select data-pfidx="${i}" data-pffield="cEfIdx" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-1 py-1 text-xs text-white">
+                      ${CRISTALES.map((c, ci) => `<option value="${ci}" ${ci === f.cEfIdx ? "selected" : ""}>${c.nombre}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div class="md:col-span-2">
+                    <label class="block text-[10px] text-slate-400">C. Doble</label>
+                    <select data-pfidx="${i}" data-pffield="cDobleIdx" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-1 py-1 text-xs text-white">
+                      ${CRISTALES.map((c, ci) => `<option value="${ci}" ${ci === f.cDobleIdx ? "selected" : ""}>${c.nombre}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div class="md:col-span-1">
+                    <label class="block text-[10px] text-slate-400">C. Triple</label>
+                    <select data-pfidx="${i}" data-pffield="cTripleIdx" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-1 py-1 text-xs text-white">
+                      ${CRISTALES.map((c, ci) => `<option value="${ci}" ${ci === f.cTripleIdx ? "selected" : ""}>${c.nombre}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div class="md:col-span-1 text-right">
+                    <button data-del-pfila="${i}" class="p-1.5 rounded-lg bg-red-500/15 text-red-400 hover:bg-red-500/30 cursor-pointer">✕</button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <!-- Historial de pagos -->
+          <div class="bg-[#1e293b] border border-slate-700/70 rounded-2xl p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-base font-bold text-white">Historial de Pagos</h3>
+              ${state.historialPagos.length > 0 ? `<button id="btnClearHist" class="text-xs text-red-400 hover:underline cursor-pointer">Limpiar historial</button>` : ""}
+            </div>
+            ${state.historialPagos.length === 0
+              ? `<p class="text-sm text-slate-400">Aún no hay pagos registrados.</p>`
+              : `<div class="overflow-x-auto">
+                  <table class="w-full text-left text-sm">
+                    <thead class="text-xs uppercase text-slate-400 border-b border-slate-700">
+                      <tr><th class="py-2 pr-3">Fecha</th><th class="py-2 pr-3">Miembro</th><th class="py-2 pr-3">Tiempo</th><th class="py-2 text-right">Monto</th></tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800">
+                      ${state.historialPagos.map(h => `
+                        <tr>
+                          <td class="py-2 pr-3 text-slate-400 text-xs">${h.fecha}</td>
+                          <td class="py-2 pr-3 font-semibold text-white">${h.nombre}</td>
+                          <td class="py-2 pr-3 text-sky-300 text-xs">${h.minutos} min (${formatMinutesNice(h.minutos)})</td>
+                          <td class="py-2 text-right font-bold text-emerald-400">${formatMoney(h.monto)}</td>
+                        </tr>
+                      `).join("")}
+                    </tbody>
+                  </table>
+                </div>`
+            }
+          </div>
+        `}
+      `;
+
+      // Listeners Pagos
+      container.querySelectorAll("[data-sel-pago]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.pagoActivoId = btn.dataset.selPago;
+          saveState();
+          renderPagos(container);
+        });
+      });
+
+      document.getElementById("btnAddPagoPerfil")?.addEventListener("click", () => {
+        const id = uid();
+        state.pagosPerfiles.push({
+          id,
+          nombre: "Trabajador " + (state.pagosPerfiles.length + 1),
+          multiplicador: 16.71,
+          armaduraIdx: 10,
+          probMejora: 0.8,
+          probSuperDrop: 0.36,
+          modoVel: "sumado",
+          mejoraVentas: 0,
+          porcentajePaga: 100,
+          playtimeAnterior: "0d 0h",
+          playtimePosterior: "0d 1h",
+          minutosDirectos: 60,
+          usarDirecto: false,
+          filas: [{ id: uid(), cantidad: 1, genIdx: 0, cValIdx: 0, cEfIdx: 0, cDobleIdx: 0, cTripleIdx: 0 }]
+        });
+        state.pagoActivoId = id;
+        saveState();
+        renderPagos(container);
+      });
+
+      document.getElementById("btnDelPagoPerfil")?.addEventListener("click", () => {
+        if (state.pagosPerfiles.length <= 1) {
+          showToast("Debe existir al menos un miembro de paga", "red");
+          return;
+        }
+        state.pagosPerfiles = state.pagosPerfiles.filter(p => p.id !== perfil.id);
+        state.pagoActivoId = state.pagosPerfiles[0].id;
+        saveState();
+        renderPagos(container);
+      });
+
+      document.getElementById("pagoNombre")?.addEventListener("change", (e) => {
+        perfil.nombre = e.target.value.trim() || "Sin nombre";
+        saveState();
+        renderPagos(container);
+      });
+
+      document.getElementById("chkDirecto")?.addEventListener("change", (e) => {
+        perfil.usarDirecto = e.target.checked;
+        saveState();
+        renderPagos(container);
+      });
+
+      container.querySelectorAll("[data-pg]").forEach(el => {
+        el.addEventListener("change", () => {
+          const k = el.dataset.pg;
+          perfil[k] = el.type === "number" || k.endsWith("Idx") ? Number(el.value) : el.value;
+          saveState();
+          renderPagos(container);
+        });
+      });
+
+      document.getElementById("btnAddPagoFila")?.addEventListener("click", () => {
+        perfil.filas.push({ id: uid(), cantidad: 1, genIdx: 0, cValIdx: 0, cEfIdx: 0, cDobleIdx: 0, cTripleIdx: 0 });
+        saveState();
+        renderPagos(container);
+      });
+
+      container.querySelectorAll("[data-pffield]").forEach(el => {
+        el.addEventListener("change", () => {
+          perfil.filas[Number(el.dataset.pfidx)][el.dataset.pffield] = Number(el.value);
+          saveState();
+          renderPagos(container);
+        });
+      });
+
+      container.querySelectorAll("[data-del-pfila]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          perfil.filas.splice(Number(btn.dataset.delPfila), 1);
+          saveState();
+          renderPagos(container);
+        });
+      });
+
+      document.getElementById("btnRegistrarPago")?.addEventListener("click", () => {
+        state.historialPagos.unshift({
+          fecha: new Date().toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" }),
+          nombre: perfil.nombre,
+          minutos: minutosFinal,
+          monto: montoPagar
+        });
+        saveState();
+        renderPagos(container);
+        showToast(`Pago registrado para ${perfil.nombre}`);
+      });
+
+      document.getElementById("btnClearHist")?.addEventListener("click", () => {
+        state.historialPagos = [];
+        saveState();
+        renderPagos(container);
+        showToast("Historial limpiado");
+      });
+    }
+
+    // Iniciar app
+    render();
+  </script>
+</body>
+</html>
